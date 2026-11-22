@@ -1,24 +1,26 @@
 package com.mateusz.stockassistant.logic;
 
+import com.mateusz.stockassistant.controller.alertconfig.AlertType;
 import com.mateusz.stockassistant.controller.yahoofinance.dto.YahooTruncatedChartResponseDto;
 import com.mateusz.stockassistant.entity.AlertConfigEntity;
 import com.mateusz.stockassistant.service.alertconfig.AlertConfigService;
 import com.mateusz.stockassistant.service.mailgunemail.MailgunEmailService;
+import com.mateusz.stockassistant.service.stock.StockService;
 import com.mateusz.stockassistant.service.yahoofinance.backend.YahooFinanceService;
 import com.mateusz.stockassistant.tools.mail.MailTemplate;
 import com.mateusz.stockassistant.utils.TestListener;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.testng.annotations.AfterClass;
-import org.testng.annotations.BeforeClass;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Listeners;
 import org.testng.annotations.Test;
 
 import java.math.BigDecimal;
 import java.util.List;
 
+import static com.mateusz.stockassistant.controller.alertconfig.AlertType.INDEX_ALERT;
 import static com.mateusz.stockassistant.controller.alertconfig.AlertType.LOW_PRICE_ALERT;
 import static org.mockito.Mockito.*;
 
@@ -31,37 +33,38 @@ public class DynamicAlertTest {
     private MailgunEmailService mailgunEmailService;
     @Mock
     private AlertConfigService alertConfigService;
+    @Mock
+    private StockService stockService;
 
-    @InjectMocks
     private DynamicAlert dynamicAlert;
 
     private AutoCloseable closeable;
     private final String symbol = "V";
     private final int percentChange = 15;
 
-    @BeforeClass
+    @BeforeMethod
     public void setUp() {
         closeable = MockitoAnnotations.openMocks(this);
+        // created per test so it always holds the fresh mocks (@InjectMocks would keep the first instance)
+        dynamicAlert = new DynamicAlert(mailgunEmailService, stockService, alertConfigService, yahooFinanceService);
         ReflectionTestUtils.setField(dynamicAlert, "mailReceiver", "receiver@test.com");
     }
 
-    @AfterClass
+    @AfterMethod
     public void tearDown() throws Exception {
         closeable.close();
     }
 
-    @Test(testName = "Should send email notification when latest close price fallen below threshold price")
-    public void testLowPriceAlertTriggered() {
-//      given
+    private void mockAlertData(AlertType alertType, String ticker, int threshold, BigDecimal lastPrice, BigDecimal yearHigh, String longName) {
         AlertConfigEntity alertConfig = new AlertConfigEntity();
-        alertConfig.setTicker(symbol);
-        alertConfig.setPercentChangeThreshold(percentChange);
-        List<AlertConfigEntity> alertConfigs = List.of(alertConfig);
+        alertConfig.setTicker(ticker);
+        alertConfig.setPercentChangeThreshold(threshold);
+        alertConfig.setAlertType(alertType);
 
         YahooTruncatedChartResponseDto.Meta meta = new YahooTruncatedChartResponseDto.Meta();
-        meta.setLastPrice(BigDecimal.valueOf(310));
-        meta.setFiftyTwoWeekHigh(BigDecimal.valueOf(366.5400));
-        meta.setLongName("Visa Inc.");
+        meta.setLastPrice(lastPrice);
+        meta.setFiftyTwoWeekHigh(yearHigh);
+        meta.setLongName(longName);
 
         YahooTruncatedChartResponseDto dto = YahooTruncatedChartResponseDto.builder()
                 .chart(new YahooTruncatedChartResponseDto.Chart())
@@ -70,11 +73,17 @@ public class DynamicAlertTest {
         dto.getChart().setResult(List.of(new YahooTruncatedChartResponseDto.Result()));
         dto.getChart().getResult().get(0).setMeta(meta);
 
-//      when
-        when(alertConfigService.getAlertConfigurationsByAlertType(LOW_PRICE_ALERT)).thenReturn(alertConfigs);
-        when(yahooFinanceService.getSimplifiedData(symbol)).thenReturn(dto);
+        when(alertConfigService.getAlertConfigurationsByAlertType(alertType)).thenReturn(List.of(alertConfig));
+        when(yahooFinanceService.getSimplifiedData(ticker)).thenReturn(dto);
+    }
 
-        dynamicAlert.lowPriceAlert();
+    @Test(testName = "Should send email notification when latest close price fallen below threshold price")
+    public void testLowPriceAlertTriggered() {
+//      given
+        mockAlertData(LOW_PRICE_ALERT, symbol, percentChange, BigDecimal.valueOf(310), BigDecimal.valueOf(366.5400), "Visa Inc.");
+
+//      when
+        dynamicAlert.lowPriceAlert(LOW_PRICE_ALERT);
 
 //      then
         verify(mailgunEmailService).sendEmail(anyString(), any(MailTemplate.class));
@@ -83,32 +92,41 @@ public class DynamicAlertTest {
     @Test(testName = "Should not send email when latest close price was above threshold price")
     public void testLowPriceAlertOmitted() {
 //      given
-        AlertConfigEntity alertConfig = new AlertConfigEntity();
-        alertConfig.setTicker(symbol);
-        alertConfig.setPercentChangeThreshold(percentChange);
-        List<AlertConfigEntity> alertConfigs = List.of(alertConfig);
-
-        YahooTruncatedChartResponseDto.Meta meta = new YahooTruncatedChartResponseDto.Meta();
-        meta.setLastPrice(BigDecimal.valueOf(365));
-        meta.setFiftyTwoWeekHigh(BigDecimal.valueOf(366.5400));
-        meta.setLongName("Visa Inc.");
-
-        YahooTruncatedChartResponseDto dto = YahooTruncatedChartResponseDto.builder()
-                .chart(new YahooTruncatedChartResponseDto.Chart())
-                .build();
-
-        dto.getChart().setResult(List.of(new YahooTruncatedChartResponseDto.Result()));
-        dto.getChart().getResult().get(0).setMeta(meta);
-
+        mockAlertData(LOW_PRICE_ALERT, symbol, percentChange, BigDecimal.valueOf(365), BigDecimal.valueOf(366.5400), "Visa Inc.");
 
 //      when
-        when(alertConfigService.getAlertConfigurationsByAlertType(LOW_PRICE_ALERT)).thenReturn(alertConfigs);
-        when(yahooFinanceService.getSimplifiedData(symbol)).thenReturn(dto);
-
-        dynamicAlert.lowPriceAlert();
+        dynamicAlert.lowPriceAlert(LOW_PRICE_ALERT);
 
 //      then
         verify(mailgunEmailService, never()).sendEmail(anyString(), anyString(), anyString());
         verify(mailgunEmailService, never()).sendEmail(anyString(), any(MailTemplate.class));
+    }
+
+    @Test(testName = "Should send email when latest close price is exactly equal to threshold price")
+    public void testLowPriceAlertTriggeredOnEqualThreshold() {
+//      given - year high 200 with 15% threshold gives alert threshold of 170
+        mockAlertData(LOW_PRICE_ALERT, symbol, percentChange, BigDecimal.valueOf(170), BigDecimal.valueOf(200), "Visa Inc.");
+
+//      when
+        dynamicAlert.lowPriceAlert(LOW_PRICE_ALERT);
+
+//      then
+        verify(mailgunEmailService).sendEmail(anyString(), any(MailTemplate.class));
+    }
+
+    @Test(testName = "Should send email for index when latest close price fallen below threshold price")
+    public void testIndexAlertTriggered() {
+//      given
+        String index = "^GSPC";
+        mockAlertData(INDEX_ALERT, index, 10, BigDecimal.valueOf(5000), BigDecimal.valueOf(6000), "S&P 500");
+
+//      when
+        dynamicAlert.lowPriceAlert(INDEX_ALERT);
+
+//      then
+        verify(alertConfigService).getAlertConfigurationsByAlertType(INDEX_ALERT);
+        verify(alertConfigService, never()).getAlertConfigurationsByAlertType(LOW_PRICE_ALERT);
+        verify(yahooFinanceService).getSimplifiedData(index);
+        verify(mailgunEmailService).sendEmail(anyString(), any(MailTemplate.class));
     }
 }

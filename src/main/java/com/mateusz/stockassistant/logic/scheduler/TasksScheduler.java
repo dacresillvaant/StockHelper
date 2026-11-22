@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 import java.util.Arrays;
 import java.util.List;
 
+import static com.mateusz.stockassistant.controller.alertconfig.AlertType.INDEX_ALERT;
+import static com.mateusz.stockassistant.controller.alertconfig.AlertType.LOW_PRICE_ALERT;
 import static com.mateusz.stockassistant.controller.yahoofinance.SymbolMapper.USDPLN;
 
 @Component
@@ -35,7 +37,8 @@ public class TasksScheduler {
 
     @Scheduled(cron = "${scheduler.low-price-alert}")
     public void scheduledLowPriceAlert() {
-        dynamicAlert.lowPriceAlert();
+        dynamicAlert.lowPriceAlert(LOW_PRICE_ALERT);
+        dynamicAlert.lowPriceAlert(INDEX_ALERT);
     }
 
     @Scheduled(cron = "${scheduler.owned-stock-alert}")

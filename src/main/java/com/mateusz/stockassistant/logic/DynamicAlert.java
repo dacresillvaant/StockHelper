@@ -1,6 +1,6 @@
 package com.mateusz.stockassistant.logic;
 
-import com.mateusz.stockassistant.controller.yahoofinance.dto.YahooDetailedChartResponseDto;
+import com.mateusz.stockassistant.controller.alertconfig.AlertType;
 import com.mateusz.stockassistant.controller.yahoofinance.dto.YahooTruncatedChartResponseDto;
 import com.mateusz.stockassistant.entity.AlertConfigEntity;
 import com.mateusz.stockassistant.entity.OwnedStockEntity;
@@ -21,9 +21,6 @@ import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import static com.mateusz.stockassistant.controller.alertconfig.AlertType.INDEX_ALERT;
-import static com.mateusz.stockassistant.controller.alertconfig.AlertType.LOW_PRICE_ALERT;
 
 @Component
 @Slf4j
@@ -46,8 +43,14 @@ public class DynamicAlert {
         this.yahooFinanceService = yahooFinanceService;
     }
 
-    public void lowPriceAlert() {
-        List<AlertConfigEntity> listOfAlertConfig = alertConfigService.getAlertConfigurationsByAlertType(LOW_PRICE_ALERT);
+    /**
+     * Sends an alert for every configured ticker whose last price is equal to or lower than
+     * (fifty-two-week high reduced by the configured percent threshold).
+     *
+     * @param alertType which alert configurations to check, e.g. LOW_PRICE_ALERT for stocks or INDEX_ALERT for indexes
+     */
+    public void lowPriceAlert(AlertType alertType) {
+        List<AlertConfigEntity> listOfAlertConfig = alertConfigService.getAlertConfigurationsByAlertType(alertType);
 
         for (AlertConfigEntity alertConfig : listOfAlertConfig) {
             String symbol = alertConfig.getTicker();
@@ -60,9 +63,9 @@ public class DynamicAlert {
             BigDecimal percentThreshold = new BigDecimal(100 - percentChange).divide(new BigDecimal(100), 2, RoundingMode.HALF_UP);
             BigDecimal alertThreshold = yearHigh.multiply(percentThreshold);
 
-            log.info("Symbol: \"{}\" - last close price: {}, year high: {}, threshold for alert: {}", symbol, lastClose, yearHigh, alertThreshold);
+            log.info("[{}] Symbol: \"{}\" - last close price: {}, year high: {}, threshold for alert: {}", alertType, symbol, lastClose, yearHigh, alertThreshold);
 
-            if (lastClose.compareTo(alertThreshold) < 0) {
+            if (lastClose.compareTo(alertThreshold) <= 0) {
                 MailTemplate mailTemplate = MailTemplateFactory.lowPriceAlertTemplate(symbol, percentChange, quote, lastClose, yearHigh, alertThreshold);
                 mailgunEmailService.sendEmail(mailReceiver, mailTemplate);
             }
@@ -106,16 +109,5 @@ public class DynamicAlert {
         });
 
         compareOwnedStocksPrice(ownedStocks, ownedStocksCurrentData, percentChangeThreshold);
-    }
-
-    //    TODO - Finish index volatility alert
-    public void indexVolatilityAlert() {
-        List<AlertConfigEntity> listOfAlertConfig = alertConfigService.getAlertConfigurationsByAlertType(INDEX_ALERT);
-
-        for  (AlertConfigEntity alertConfig : listOfAlertConfig) {
-            String symbol = alertConfig.getTicker();
-            int percentChange = alertConfig.getPercentChangeThreshold();
-            YahooDetailedChartResponseDto previousData = yahooFinanceService.getDetailedData(symbol, "5d", "1d");
-        }
     }
 }
