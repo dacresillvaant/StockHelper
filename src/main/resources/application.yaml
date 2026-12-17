@@ -58,6 +58,13 @@ scheduler:
   trend-checker: "0 0 8 ? * SAT"
   analyst-insights: "0 0 1 ? * SAT"
 
+research:
+  enabled: ${RESEARCH_ENABLED:false}
+  telegram:
+    url: https://api.telegram.org/
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    allowed-user-id: ${TELEGRAM_ALLOWED_USER_ID:0}
+
 logging:
   level:
     org.springframework.boot: info

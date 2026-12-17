@@ -2,10 +2,12 @@ package com.mateusz.stockassistant.tools;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+@Slf4j
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Utils {
 
@@ -26,7 +28,8 @@ public class Utils {
         try {
             Thread.sleep(millis);
         } catch (InterruptedException e) {
-            e.printStackTrace();
+            Thread.currentThread().interrupt();
+            log.warn("Sleep of {} ms interrupted", millis);
         }
     }
 }
