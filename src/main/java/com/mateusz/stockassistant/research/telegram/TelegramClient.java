@@ -1,15 +1,18 @@
 package com.mateusz.stockassistant.research.telegram;
 
+import com.mateusz.stockassistant.config.WebClientLoggingUtil;
 import com.mateusz.stockassistant.research.ResearchProperties;
 import com.mateusz.stockassistant.research.telegram.dto.TelegramResponse;
 import com.mateusz.stockassistant.research.telegram.dto.TelegramUpdate;
 import io.netty.channel.ChannelOption;
+import org.slf4j.event.Level;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.ExchangeFilterFunction;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 import reactor.netty.http.client.HttpClient;
@@ -22,9 +25,8 @@ import java.util.Map;
 /**
  * Minimal Telegram Bot API client (getUpdates long polling + sendMessage).
  * <p>
- * The bot token is part of the URL path ({@code /bot<token>/getUpdates}), so this client deliberately does
- * <b>not</b> use the {@code WebClientLoggingUtil} filters, and every error it throws is a {@link TelegramApiException}
- * with the token masked.
+ * The bot token is part of the URL path ({@code /bot<token>/getUpdates}), so request/response logging masks it, and
+ * every error this client throws is a {@link TelegramApiException} with the token masked.
  */
 @Component
 @ConditionalOnProperty(prefix = "research", name = "enabled", havingValue = "true")
@@ -50,12 +52,20 @@ public class TelegramClient {
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 10_000)
                 .responseTimeout(RESPONSE_TIMEOUT);
 
-        // No WebClientLoggingUtil filters here: they log the full URL, which contains the bot token
-        // TODO: extend or change WebClientLoggingUtil to handle clients with sensitive data (e.g. mask secrets in the URL
-        //  and response body), then use its filters here too
+        // DEBUG and no response body: an idle long poll returns every ~50 s, and bodies contain the user's messages.
+        // Captures and errors are logged at INFO/WARN by CaptureService and TelegramPoller.
+        // Enable with logging.level.com.mateusz.stockassistant.config.WebClientLoggingUtil=debug
+        ExchangeFilterFunction requestLogging = WebClientLoggingUtil.logSensitiveRequest(Level.DEBUG, botToken);
+        ExchangeFilterFunction responseLogging = WebClientLoggingUtil.logSensitiveResponse(Level.DEBUG, false, botToken);
+        ReactorClientHttpConnector connector = new ReactorClientHttpConnector(httpClient);
+
         this.webClient = WebClient.builder()
                 .baseUrl(baseUrl + "bot" + botToken)
-                .clientConnector(new ReactorClientHttpConnector(httpClient))
+                .clientConnector(connector)
+                .filters(exchangeFilterFunctions -> {
+                    exchangeFilterFunctions.add(requestLogging);
+                    exchangeFilterFunctions.add(responseLogging);
+                })
                 .build();
     }
 
@@ -113,7 +123,8 @@ public class TelegramClient {
             if (hasInterruptedCause(e)) {
                 Thread.currentThread().interrupt();
             }
-            String maskedError = mask(e.toString());
+            String error = e.toString();
+            String maskedError = WebClientLoggingUtil.mask(error, botToken);
             throw new TelegramApiException(method + " failed: " + maskedError);
         }
 
@@ -121,17 +132,10 @@ public class TelegramClient {
             throw new TelegramApiException(method + " failed: no response");
         }
         if (!response.ok()) {
-            String maskedDescription = mask(response.description());
+            String maskedDescription = WebClientLoggingUtil.mask(response.description(), botToken);
             throw new TelegramApiException(method + " failed: " + response.errorCode() + " " + maskedDescription);
         }
         return response;
-    }
-
-    private String mask(String text) {
-        if (text == null || botToken.isEmpty()) {
-            return text;
-        }
-        return text.replace(botToken, "***");
     }
 
     private static boolean hasInterruptedCause(Throwable e) {

@@ -11,6 +11,7 @@ import com.mateusz.stockassistant.research.telegram.dto.TelegramMessage;
 import com.mateusz.stockassistant.research.telegram.dto.TelegramChatType;
 import com.mateusz.stockassistant.research.url.SourceDetector;
 import com.mateusz.stockassistant.research.url.UrlNormalizer;
+import com.mateusz.stockassistant.tools.Utils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -70,14 +71,18 @@ public class CaptureService {
 
         long chatId = message.chat().id();
         long messageId = message.messageId();
+        // Media messages (photo, video, file...) carry their text in the caption instead
+        String messageText = message.text() == null || message.text().isEmpty() ? message.caption() : message.text();
+        String truncatedMessage = Utils.truncate(messageText, 20);
 
         if (researchItemRepository.existsByTelegramChatIdAndTelegramMessageId(chatId, messageId)) {
-            log.info("Telegram message {} already captured, skipping redelivery", messageId);
+            log.info("Telegram message \"{}\", messageId: {} already captured, skipping redelivery", truncatedMessage, messageId);
             return;
         }
 
         Optional<ParsedMessage> parsed = telegramMessageParser.parse(message);
         if (parsed.isEmpty()) {
+            log.info("Telegram message \"{}\", messageId: {} has no URL, nothing saved", truncatedMessage, messageId);
             reply(chatId, messageId, REPLY_NO_URL);
             return;
         }

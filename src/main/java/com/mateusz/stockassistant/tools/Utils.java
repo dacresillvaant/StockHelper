@@ -24,6 +24,14 @@ public class Utils {
         return change.divide(baseValue, 10, RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(100)).setScale(2, RoundingMode.HALF_UP);
     }
 
+    public static String truncate(String stringToTruncate, int maxLength) {
+        if (stringToTruncate == null || stringToTruncate.length() <= maxLength) {
+            return stringToTruncate;
+        } else {
+            return stringToTruncate.substring(0, maxLength - 3) + "...";
+        }
+    }
+
     public static void sleep(long millis) {
         try {
             Thread.sleep(millis);
