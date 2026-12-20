@@ -11,7 +11,6 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.client.ExchangeFilterFunction;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 import reactor.netty.http.client.HttpClient;
@@ -54,16 +53,13 @@ public class TelegramClient {
         // DEBUG and no response body: an idle long poll returns every ~50 s, and bodies contain the user's messages.
         // Captures and errors are logged at INFO/WARN by CaptureService and TelegramPoller.
         // Enable with logging.level.com.mateusz.stockassistant.common.config.WebClientLoggingUtil=debug
-        ExchangeFilterFunction requestLogging = WebClientLoggingUtil.logSensitiveRequest(Level.DEBUG, botToken);
-        ExchangeFilterFunction responseLogging = WebClientLoggingUtil.logSensitiveResponse(Level.DEBUG, false, botToken);
         ReactorClientHttpConnector connector = new ReactorClientHttpConnector(httpClient);
-
         this.webClient = WebClient.builder()
                 .baseUrl(baseUrl + "bot" + botToken)
                 .clientConnector(connector)
                 .filters(exchangeFilterFunctions -> {
-                    exchangeFilterFunctions.add(requestLogging);
-                    exchangeFilterFunctions.add(responseLogging);
+                    exchangeFilterFunctions.add(WebClientLoggingUtil.logSensitiveRequest(Level.DEBUG, botToken));
+                    exchangeFilterFunctions.add(WebClientLoggingUtil.logSensitiveResponse(Level.DEBUG, false, botToken));
                 })
                 .build();
     }

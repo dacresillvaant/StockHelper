@@ -34,6 +34,8 @@ Covers service/helper calls, `Optional.get()`, `LocalDateTime.now()`, `Map.of`/`
 
 Allowed: plain getters and record accessors as arguments (`parsed.url()`, `item.getId()`). Also left as-is: arguments of `log.*` calls, fluent/reactive/stream chains and lambdas, constructors (`new X(...)`), and Mockito idioms (`when(mock.m(any()))`, `verify(...)`, `captor.capture()`) that can't be written otherwise.
 
+Also allowed: a call to a static method of one of the project's utility classes (`Utils`, `WebClientLoggingUtil`, `MailTemplateFactory`, ...) when it is the **only** argument, e.g. `exchangeFilterFunctions.add(WebClientLoggingUtil.logRequest())`. Its own arguments still follow this rule. JDK/library factories (`List.of`, `LocalDateTime.now()`, ...) stay covered.
+
 ### 4. Empty record body
 A record with nothing in its body ends with `{}` on the same line:
 
