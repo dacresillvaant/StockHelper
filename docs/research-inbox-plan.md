@@ -38,19 +38,24 @@ A personal research inbox inside the existing Stock Assistant app:
 
 ### Package layout
 
-Self-contained feature package, including its own entity and repository:
+Self-contained feature package, grouped by capability (not by controller/service/repository layers):
 
-    com.mateusz.stockassistant.research
-    ├── ResearchItemEntity, ResearchItemRepository
-    ├── telegram/   TelegramClient, TelegramPoller, TelegramMessageParser, CaptureService,
-    │               TelegramProperties (@Value "research.telegram.*")
-    ├── url/        UrlNormalizer, SourceDetector
-    ├── content/    ContentFetcher (interface), HttpContentFetcher, PlaywrightContentFetcher,
-    │               RedditContentFetcher, ExtractedContent (record), ContentExtractionService
-    ├── ai/         ResearchAiProcessor (interface), GeminiResearchAiProcessor,
-    │               ResearchAnalysis (record), AnalysisValidator
-    ├── export/     ResearchItemExporter (interface), GoogleSheetsExporter
-    └── ResearchProcessingWorker
+    com.mateusz.stockassistant
+    ├── common/           shared by both modules: config/ (incl. WebClientLoggingUtil), aspect/, tools/ (Utils,
+    │                     Playwright), mail/ (MailgunEmailService, MailTemplate)
+    ├── stockmodule/      the existing stock features (controller/, entity/, repository/, service/, logic/, mail/)
+    └── researchmodule/
+        ├── domain/       ResearchItemEntity, ResearchItemRepository, AiStatus, ContentStatus, ContentFetchedVia,
+        │                 ResearchCategory, ResearchSource
+        ├── telegram/     TelegramClient, TelegramPoller, TelegramMessageParser, CaptureService,
+        │                 TelegramProperties (@Value "research.telegram.*")
+        ├── url/          UrlNormalizer, SourceDetector
+        ├── content/      ContentFetcher (interface), HttpContentFetcher, PlaywrightContentFetcher,
+        │                 RedditContentFetcher, ExtractedContent (record), ContentExtractionService
+        ├── ai/           ResearchAiProcessor (interface), GeminiResearchAiProcessor,
+        │                 ResearchAnalysis (record), AnalysisValidator
+        ├── export/       ResearchItemExporter (interface), GoogleSheetsExporter
+        └── ResearchProcessingWorker
 
 ## 3. Data model (`V5__create_research_item.sql`)
 
