@@ -1,14 +1,9 @@
 package com.mateusz.stockassistant.research.telegram;
 
-import com.mateusz.stockassistant.research.AiStatus;
-import com.mateusz.stockassistant.research.ContentStatus;
-import com.mateusz.stockassistant.research.ResearchItemEntity;
-import com.mateusz.stockassistant.research.ResearchItemRepository;
-import com.mateusz.stockassistant.research.ResearchProperties;
-import com.mateusz.stockassistant.research.ResearchSource;
+import com.mateusz.stockassistant.research.*;
 import com.mateusz.stockassistant.research.telegram.TelegramMessageParser.ParsedMessage;
-import com.mateusz.stockassistant.research.telegram.dto.TelegramMessage;
 import com.mateusz.stockassistant.research.telegram.dto.TelegramChatType;
+import com.mateusz.stockassistant.research.telegram.dto.TelegramMessage;
 import com.mateusz.stockassistant.research.url.SourceDetector;
 import com.mateusz.stockassistant.research.url.UrlNormalizer;
 import com.mateusz.stockassistant.tools.Utils;
@@ -43,17 +38,17 @@ public class CaptureService {
     private final TelegramMessageParser telegramMessageParser;
     private final UrlNormalizer urlNormalizer;
     private final SourceDetector sourceDetector;
-    private final ResearchProperties researchProperties;
+    private final TelegramProperties telegramProperties;
 
     @Autowired
     public CaptureService(ResearchItemRepository researchItemRepository, TelegramClient telegramClient, TelegramMessageParser telegramMessageParser,
-                          UrlNormalizer urlNormalizer, SourceDetector sourceDetector, ResearchProperties researchProperties) {
+                          UrlNormalizer urlNormalizer, SourceDetector sourceDetector, TelegramProperties telegramProperties) {
         this.researchItemRepository = researchItemRepository;
         this.telegramClient = telegramClient;
         this.telegramMessageParser = telegramMessageParser;
         this.urlNormalizer = urlNormalizer;
         this.sourceDetector = sourceDetector;
-        this.researchProperties = researchProperties;
+        this.telegramProperties = telegramProperties;
     }
 
     public void handleMessage(TelegramMessage message) {
@@ -93,7 +88,7 @@ public class CaptureService {
     }
 
     private boolean isMessageFromUserAllowed(TelegramMessage message) {
-        long allowedUserId = researchProperties.getTelegramAllowedUserId();
+        long allowedUserId = telegramProperties.getAllowedUserId();
         return allowedUserId > 0
                 && message.from() != null
                 && message.from().id() == allowedUserId

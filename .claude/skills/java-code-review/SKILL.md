@@ -33,6 +33,7 @@ This project is Java 17 (Spring Boot 3.4.3). Don't suggest language or API featu
 - Methods/variables: must be `camelCase`
 - Constants (static final): must be `SCREAMING_SNAKE_CASE`
 - Flag single-letter variable names outside of loop counters (`i`, `j`, `k`)
+- Don't flag wildcard imports
 
 ## Step 4 — Review Java idioms
 - Suggest streams/lambdas over verbose imperative loops where clarity improves
@@ -55,6 +56,8 @@ Respond with:
    - 🔴 **Critical** (bugs, resource leaks, thread safety)
    - 🟡 **Warning** (naming, missing equals/hashCode, raw types)
    - 🔵 **Suggestion** (idiom improvements)
+
+   Number every issue with one running number across all severities (1, 2, 3, … continuing from Critical through Warning to Suggestion), written at the start of the issue, so it can be referred to as "issue 4". Never restart numbering per severity group.
 3. **Strengths** — what is done well (at least one observation)
 
 Be concise. Each issue: one sentence description + one-line fix example.

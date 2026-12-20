@@ -42,8 +42,8 @@ Self-contained feature package, including its own entity and repository:
 
     com.mateusz.stockassistant.research
     ├── ResearchItemEntity, ResearchItemRepository
-    ├── ResearchProperties            (@ConfigurationProperties "research")
-    ├── telegram/   TelegramClient, TelegramPoller, TelegramMessageParser, CaptureService
+    ├── telegram/   TelegramClient, TelegramPoller, TelegramMessageParser, CaptureService,
+    │               TelegramProperties (@Value "research.telegram.*")
     ├── url/        UrlNormalizer, SourceDetector
     ├── content/    ContentFetcher (interface), HttpContentFetcher, PlaywrightContentFetcher,
     │               RedditContentFetcher, ExtractedContent (record), ContentExtractionService
@@ -258,7 +258,7 @@ research:
 
 ## 8. Phase 5 – Hardening
 Most reliability work is already in Phases 1–4. What's left:
-- configurable retry limits, backoff and timeouts (`ResearchProperties`)
+- configurable retry limits, backoff and timeouts (a new `ResearchProperties` for `research.*`; `TelegramProperties` stays Telegram-only)
 - a processing timeout for a single Playwright fetch
 - a "stuck item" check, e.g. a weekly e-mail through `MailgunEmailService` listing `FAILED` items
 - an optional health indicator for Telegram polling (time of the last successful `getUpdates`)

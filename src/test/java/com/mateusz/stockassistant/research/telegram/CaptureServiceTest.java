@@ -1,16 +1,7 @@
 package com.mateusz.stockassistant.research.telegram;
 
-import com.mateusz.stockassistant.research.AiStatus;
-import com.mateusz.stockassistant.research.ContentStatus;
-import com.mateusz.stockassistant.research.ResearchItemEntity;
-import com.mateusz.stockassistant.research.ResearchItemRepository;
-import com.mateusz.stockassistant.research.ResearchProperties;
-import com.mateusz.stockassistant.research.ResearchSource;
-import com.mateusz.stockassistant.research.telegram.dto.TelegramChat;
-import com.mateusz.stockassistant.research.telegram.dto.TelegramChatType;
-import com.mateusz.stockassistant.research.telegram.dto.TelegramMessage;
-import com.mateusz.stockassistant.research.telegram.dto.TelegramMessageEntity;
-import com.mateusz.stockassistant.research.telegram.dto.TelegramUser;
+import com.mateusz.stockassistant.research.*;
+import com.mateusz.stockassistant.research.telegram.dto.*;
 import com.mateusz.stockassistant.research.url.SourceDetector;
 import com.mateusz.stockassistant.research.url.UrlNormalizer;
 import com.mateusz.stockassistant.utils.TestListener;
@@ -29,9 +20,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
@@ -54,11 +43,11 @@ public class CaptureServiceTest {
     @BeforeMethod
     public void setUp() {
         closeable = MockitoAnnotations.openMocks(this);
-        ResearchProperties researchProperties = new ResearchProperties();
-        ReflectionTestUtils.setField(researchProperties, "telegramAllowedUserId", USER_ID);
+        TelegramProperties telegramProperties = new TelegramProperties();
+        ReflectionTestUtils.setField(telegramProperties, "allowedUserId", USER_ID);
         // created per test so it always holds the fresh mocks (@InjectMocks would keep the first instance)
         captureService = new CaptureService(researchItemRepository, telegramClient, new TelegramMessageParser(),
-                new UrlNormalizer(), new SourceDetector(), researchProperties);
+                new UrlNormalizer(), new SourceDetector(), telegramProperties);
 
         when(researchItemRepository.save(any(ResearchItemEntity.class))).thenAnswer(invocation -> {
             ResearchItemEntity entity = invocation.getArgument(0);
@@ -190,9 +179,9 @@ public class CaptureServiceTest {
 
     @Test(testName = "Should ignore everybody when no allowed user is configured")
     public void shouldIgnoreAllWhenNoAllowedUser() {
-        ResearchProperties researchProperties = new ResearchProperties();
+        TelegramProperties telegramProperties = new TelegramProperties();
         captureService = new CaptureService(researchItemRepository, telegramClient, new TelegramMessageParser(),
-                new UrlNormalizer(), new SourceDetector(), researchProperties);
+                new UrlNormalizer(), new SourceDetector(), telegramProperties);
 
         TelegramMessage telegramMessage = message(0L, TelegramChatType.PRIVATE, "https://example.com/a", "https://example.com/a");
         captureService.handleMessage(telegramMessage);

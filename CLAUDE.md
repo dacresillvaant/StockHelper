@@ -15,7 +15,7 @@ Spring beans use a single `@Autowired` public constructor that assigns each depe
 Time: call `LocalDateTime.now()` / `LocalDate.now()` directly. No injected `Clock` bean; tests check times with before/after bounds instead of a fixed clock.
 
 ### 2. Dependency variable naming
-Name every injected dependency after its class in lower camel case: `ResearchItemRepository researchItemRepository`, `TelegramMessageParser telegramMessageParser`, `ResearchProperties researchProperties`. Never shortened or generic names like `repository`, `repo`, `parser` or `properties`. Applies to fields, constructor parameters, `@Mock` fields, the class-under-test field in tests, and test locals that hold such an object.
+Name every injected dependency after its class in lower camel case: `ResearchItemRepository researchItemRepository`, `TelegramMessageParser telegramMessageParser`, `TelegramProperties telegramProperties`. Never shortened or generic names like `repository`, `repo`, `parser` or `properties`. Applies to fields, constructor parameters, `@Mock` fields, the class-under-test field in tests, and test locals that hold such an object.
 
 ### 3. No nested method calls
 Don't call a method inside another method's argument list. Extract the result into a well-named local variable (or a constant), then pass that variable.

@@ -1,7 +1,6 @@
 package com.mateusz.stockassistant.research.telegram;
 
 import com.mateusz.stockassistant.config.WebClientLoggingUtil;
-import com.mateusz.stockassistant.research.ResearchProperties;
 import com.mateusz.stockassistant.research.telegram.dto.TelegramResponse;
 import com.mateusz.stockassistant.research.telegram.dto.TelegramUpdate;
 import io.netty.channel.ChannelOption;
@@ -41,11 +40,11 @@ public class TelegramClient {
     private final String botToken;
 
     @Autowired
-    public TelegramClient(ResearchProperties researchProperties) {
-        String configuredToken = researchProperties.getTelegramBotToken();
+    public TelegramClient(TelegramProperties telegramProperties) {
+        String configuredToken = telegramProperties.getBotToken();
         this.botToken = configuredToken == null ? "" : configuredToken.trim();
         // Bot API paths are /bot<token>/<method>; tolerate the configured URL with or without a trailing slash
-        String telegramUrl = researchProperties.getTelegramUrl();
+        String telegramUrl = telegramProperties.getUrl();
         String baseUrl = telegramUrl.endsWith("/") ? telegramUrl : telegramUrl + "/";
 
         HttpClient httpClient = HttpClient.create()
@@ -81,7 +80,8 @@ public class TelegramClient {
                 "timeout", LONG_POLL_TIMEOUT_SECONDS,
                 "allowed_updates", allowedUpdates);
 
-        TelegramResponse<List<TelegramUpdate>> response = call("getUpdates", body, new ParameterizedTypeReference<>() {});
+        TelegramResponse<List<TelegramUpdate>> response = call("getUpdates", body, new ParameterizedTypeReference<>() {
+        });
         return response.result() == null ? List.of() : response.result();
     }
 
@@ -102,7 +102,8 @@ public class TelegramClient {
                     "allow_sending_without_reply", true);
             body.put("reply_parameters", replyParameters);
         }
-        call("sendMessage", body, new ParameterizedTypeReference<TelegramResponse<Object>>() {});
+        call("sendMessage", body, new ParameterizedTypeReference<TelegramResponse<Object>>() {
+        });
     }
 
     private <T> TelegramResponse<T> call(String method, Object body, ParameterizedTypeReference<TelegramResponse<T>> type) {

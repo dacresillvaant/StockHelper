@@ -1,6 +1,5 @@
 package com.mateusz.stockassistant.research.telegram;
 
-import com.mateusz.stockassistant.research.ResearchProperties;
 import com.mateusz.stockassistant.research.telegram.dto.TelegramMessage;
 import com.mateusz.stockassistant.research.telegram.dto.TelegramUpdate;
 import com.mateusz.stockassistant.tools.Utils;
@@ -36,7 +35,7 @@ public class TelegramPoller implements DisposableBean {
 
     private final TelegramClient telegramClient;
     private final CaptureService captureService;
-    private final ResearchProperties researchProperties;
+    private final TelegramProperties telegramProperties;
 
     /** Read by the poll thread outside the lock, so it must be volatile. */
     private volatile boolean running;
@@ -48,10 +47,10 @@ public class TelegramPoller implements DisposableBean {
     private int failingUpdateAttempts = 0;
 
     @Autowired
-    public TelegramPoller(TelegramClient telegramClient, CaptureService captureService, ResearchProperties researchProperties) {
+    public TelegramPoller(TelegramClient telegramClient, CaptureService captureService, TelegramProperties telegramProperties) {
         this.telegramClient = telegramClient;
         this.captureService = captureService;
-        this.researchProperties = researchProperties;
+        this.telegramProperties = telegramProperties;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -59,8 +58,8 @@ public class TelegramPoller implements DisposableBean {
         if (running) {
             return;
         }
-        String token = researchProperties.getTelegramBotToken();
-        if (token == null || token.isBlank() || researchProperties.getTelegramAllowedUserId() <= 0) {
+        String token = telegramProperties.getBotToken();
+        if (token == null || token.isBlank() || telegramProperties.getAllowedUserId() <= 0) {
             log.error("Research inbox is enabled, but TELEGRAM_BOT_TOKEN or TELEGRAM_ALLOWED_USER_ID is missing. Telegram polling not started.");
             return;
         }
@@ -112,7 +111,7 @@ public class TelegramPoller implements DisposableBean {
             if (!running) {
                 return;
             }
-            process(update);
+            processUpdate(update);
         }
     }
 
@@ -138,7 +137,7 @@ public class TelegramPoller implements DisposableBean {
      * Captures one update and confirms it by moving the offset past it. A capture failure is rethrown without
      * moving the offset, so the update is retried after the backoff, at most {@link #MAX_ATTEMPTS_PER_UPDATE} times.
      */
-    private void process(TelegramUpdate update) {
+    private void processUpdate(TelegramUpdate update) {
         TelegramMessage message = update.message();
         try {
             captureService.handleMessage(message);
@@ -160,7 +159,7 @@ public class TelegramPoller implements DisposableBean {
 
     private void notifyNotSaved(TelegramMessage message) {
         if (message == null || message.chat() == null || message.from() == null
-                || message.from().id() != researchProperties.getTelegramAllowedUserId()) {
+                || message.from().id() != telegramProperties.getAllowedUserId()) {
             return;
         }
         try {
