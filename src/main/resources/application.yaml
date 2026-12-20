@@ -38,27 +38,25 @@ mailgun:
   domain: ${MAILGUN_DOMAIN}
   default-receiver: ${DEFAULT_MAIL_RECEIVER}
 
-alphavantage:
-  url: https://www.alphavantage.co/query
-  api-key: ${ALPHAVANTAGE_API_KEY}
+stockmodule:
+  alphavantage:
+    url: https://www.alphavantage.co/query
+    api-key: ${ALPHAVANTAGE_API_KEY}
 
-yahoofinance:
-  url: https://query1.finance.yahoo.com/
+  yahoofinance:
+    url: https://query1.finance.yahoo.com/
 
-nbp:
-  url: https://api.nbp.pl/
+  nbp:
+    url: https://api.nbp.pl/
 
-scheduler:
-  heatmap:
-    cron: "0 0 12 * * *"
+  scheduler:
+    process-currencies: "0 0 8,20 * * *"
+    low-price-alert: "0 15 21 ? * MON-SAT"
+    owned-stock-alert: "0 15 8 ? * WED,SAT"
+    trend-checker: "0 0 8 ? * SAT"
+    analyst-insights: "0 0 1 ? * SAT"
 
-  process-currencies: "0 0 8,20 * * *"
-  low-price-alert: "0 15 21 ? * MON-SAT"
-  owned-stock-alert: "0 15 8 ? * WED,SAT"
-  trend-checker: "0 0 8 ? * SAT"
-  analyst-insights: "0 0 1 ? * SAT"
-
-research:
+researchmodule:
   enabled: ${RESEARCH_ENABLED:false}
   telegram:
     url: https://api.telegram.org/

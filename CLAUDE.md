@@ -53,3 +53,6 @@ Inside one class, a public method must not call another public method of that cl
 
 ### 7. No `var`
 Never use `var`; declare local variables with their explicit type.
+
+### 8. Javadoc and comments explain why
+Write Javadoc and comments only where they explain something the code can't show: a reason, a constraint, a trade-off or a gotcha (e.g. "the bot token is in the URL path, so never log it", "must be longer than the long-poll timeout"). No Javadoc that restates the code, such as a class summary on a properties holder, field descriptions that repeat the name, or "returns the X" on getters. When in doubt, leave it out.

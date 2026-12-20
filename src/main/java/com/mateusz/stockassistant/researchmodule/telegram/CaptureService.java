@@ -24,7 +24,7 @@ import java.util.Optional;
  */
 @Slf4j
 @Service
-@ConditionalOnProperty(prefix = "research", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "researchmodule", name = "enabled", havingValue = "true")
 public class CaptureService {
 
     static final String REPLY_NO_URL = "❌ No URL found.";

@@ -16,7 +16,7 @@ public class AppConfig implements WebMvcConfigurer {
     private String mailgunApiKey;
 
     @Value("${mailgun.eu-base-url}")
-    private String euBaseUrl;
+    private String mailgunEuBaseUrl;
 
     private final RequestLoggingInterceptor requestLoggingInterceptor;
 
@@ -27,7 +27,7 @@ public class AppConfig implements WebMvcConfigurer {
 
     @Bean
     public MailgunMessagesApi mailgunMessagesApi() {
-        return MailgunClient.config(euBaseUrl, mailgunApiKey).createAsyncApi(MailgunMessagesApi.class);
+        return MailgunClient.config(mailgunEuBaseUrl, mailgunApiKey).createAsyncApi(MailgunMessagesApi.class);
     }
 
     @Override

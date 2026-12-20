@@ -35,31 +35,31 @@ public class TasksScheduler {
         this.yahooFinanceAnalystInsightsService = yahooFinanceAnalystInsightsService;
     }
 
-    @Scheduled(cron = "${scheduler.low-price-alert}")
+    @Scheduled(cron = "${stockmodule.scheduler.low-price-alert}")
     public void scheduledLowPriceAlert() {
         dynamicAlert.lowPriceAlert(LOW_PRICE_ALERT);
         dynamicAlert.lowPriceAlert(INDEX_ALERT);
     }
 
-    @Scheduled(cron = "${scheduler.owned-stock-alert}")
+    @Scheduled(cron = "${stockmodule.scheduler.owned-stock-alert}")
     public void scheduleOwnedStockPriceAlert() {
         dynamicAlert.ownedStockPriceAlert(30);
     }
 
-    @Scheduled(cron = "${scheduler.process-currencies}")
+    @Scheduled(cron = "${stockmodule.scheduler.process-currencies}")
     public void scheduledProcessCurrencyRate() {
         List<SymbolMapper> currencies = List.of(USDPLN);
         currencies.forEach(currency -> currencyRateNotifier.processCurrencyRate(currency.getYahooValue()));
     }
 
-    @Scheduled(cron = "${scheduler.trend-checker}")
+    @Scheduled(cron = "${stockmodule.scheduler.trend-checker}")
     public void scheduleTrendCheck() {
         for (GeoScope geoScope : GeoScope.values()) {
             trendNotifier.checkTrends(geoScope);
         }
     }
 
-    @Scheduled(cron = "${scheduler.analyst-insights}")
+    @Scheduled(cron = "${stockmodule.scheduler.analyst-insights}")
     public void scheduleAnalystInsightsCheck() {
         Arrays.stream(StockType.values()).toList().forEach(yahooFinanceAnalystInsightsService::checkAnalystInsightsOfStocks);
     }

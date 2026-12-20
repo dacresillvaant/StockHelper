@@ -9,12 +9,10 @@ spring:
 playwright:
   headless: true
 
-scheduler:
-  heatmap:
-    cron: "0 0 12 * * *"
-
-  process-currencies: "0 0 8 * * *"
-  low-price-alert: "0 15 21 ? * MON-SAT"
-  owned-stock-alert: "0 15 8 ? * WED,SAT"
-  trend-checker: "-"
-  analyst-insights: "-"
+stockmodule:
+  scheduler:
+    process-currencies: "0 0 8 * * *"
+    low-price-alert: "0 15 21 ? * MON-SAT"
+    owned-stock-alert: "0 15 8 ? * WED,SAT"
+    trend-checker: "-"
+    analyst-insights: "-"

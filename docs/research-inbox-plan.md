@@ -33,7 +33,7 @@ A personal research inbox inside the existing Stock Assistant app:
 | Scheduling | `TasksScheduler`, 4-thread pool, `ScheduledTaskLogger` aspect logs every `@Scheduled` run | Worker runs every ~30 s, so it **must not** go through the start/finish logging (it would write ~5,700 lines/day). Telegram poller runs on its **own thread**, not on the scheduler pool. |
 | Playwright | `PlaywrightResourceManager` is `synchronized`, starts a new browser per call | Reuse it for the fallback fetch. A fallback waits while other Playwright jobs (trend checker, analyst insights) hold the lock. That's acceptable. |
 | Errors | `GlobalExceptionHandler` only covers HTTP requests | The worker catches exceptions per item, stores them in `last_error` and never throws. |
-| Config | Secrets via `${ENV_VAR}` placeholders in `application.yaml`, overridden by `application-hetzner.yaml` | Same approach. Add a `research.enabled` flag and give the new placeholders empty defaults, so the app still starts locally without Telegram, Gemini or Google credentials. |
+| Config | Secrets via `${ENV_VAR}` placeholders in `application.yaml`, overridden by `application-hetzner.yaml` | Same approach. Add a `researchmodule.enabled` flag and give the new placeholders empty defaults, so the app still starts locally without Telegram, Gemini or Google credentials. |
 | Git | User commits and pushes manually | Implementation sessions work on the current branch and never commit. |
 
 ### Package layout
@@ -48,7 +48,7 @@ Self-contained feature package, grouped by capability (not by controller/service
         ├── domain/       ResearchItemEntity, ResearchItemRepository, AiStatus, ContentStatus, ContentFetchedVia,
         │                 ResearchCategory, ResearchSource
         ├── telegram/     TelegramClient, TelegramPoller, TelegramMessageParser, CaptureService,
-        │                 TelegramProperties (@Value "research.telegram.*")
+        │                 TelegramProperties (@Value "researchmodule.telegram.*")
         ├── url/          UrlNormalizer, SourceDetector
         ├── content/      ContentFetcher (interface), HttpContentFetcher, PlaywrightContentFetcher,
         │                 RedditContentFetcher, ExtractedContent (record), ContentExtractionService
@@ -106,13 +106,13 @@ Goal: reliable capture. No content fetching, AI or Sheets yet. Items stay `PENDI
 
 ### 4.1 Telegram client and poller
 - `getUpdates` long polling via `WebClient`, `timeout=50`. The response timeout must be longer than 50 s (e.g. 65 s).
-- Runs on its own single thread, started on `ApplicationReadyEvent` and stopped cleanly on shutdown (`SmartLifecycle` or a dedicated executor). Enabled only when `research.enabled=true`.
+- Runs on its own single thread, started on `ApplicationReadyEvent` and stopped cleanly on shutdown (`SmartLifecycle` or a dedicated executor). Enabled only when `researchmodule.enabled=true`.
 - Pass `offset = last update_id + 1` to confirm processed updates. The offset is kept in memory only. After a restart Telegram redelivers unconfirmed updates, and the unique `(telegram_chat_id, telegram_message_id)` constraint makes that harmless.
 - On network or API errors: log, wait with a short backoff (5 s → max 60 s), keep polling. The loop must never die.
 - Do **not** leak the bot token to logs. The token is part of the Telegram URL path (`/bot<token>/getUpdates`), and `WebClientLoggingUtil.logRequest()` logs `request.url()` at INFO. So don't attach the existing logging filters to the Telegram `WebClient`, or use a filter that masks the token.
 
 ### 4.2 Parsing and security
-- Accept only messages whose `from.id` equals `research.telegram.allowed-user-id`, in a private chat. Ignore everything else silently, logging at debug level.
+- Accept only messages whose `from.id` equals `researchmodule.telegram.allowed-user-id`, in a private chat. Ignore everything else silently, logging at debug level.
 - Find the URL from message `entities` (`url`, and `text_link`, where the URL is hidden behind link text) instead of a regex. Use `caption` plus `caption_entities` for media messages.
 - First URL found = saved URL. The remaining text, trimmed, with the URL removed = user note (may be empty).
 - No URL → reply `❌ No URL found.` and save nothing.
@@ -135,7 +135,7 @@ Duplicate (same `normalized_url`) → **no new row**:
 ### 4.5 Configuration
 
 ```yaml
-research:
+researchmodule:
   enabled: ${RESEARCH_ENABLED:false}
   telegram:
     bot-token: ${TELEGRAM_BOT_TOKEN:}
@@ -148,7 +148,7 @@ research:
 - The same link with different tracking params → `Already saved`, and the note is appended.
 - A message from another user → no row, no reply.
 - A message without a URL → `No URL found`.
-- With `research.enabled=false` (local default) the app starts without any Telegram config.
+- With `researchmodule.enabled=false` (local default) the app starts without any Telegram config.
 - TestNG unit tests for `TelegramMessageParser`, `UrlNormalizer` and `SourceDetector`.
 
 ## 5. Phase 2 – Content extraction and worker
@@ -190,7 +190,7 @@ public interface ResearchAiProcessor {
 The AI layer never knows how the content was fetched. `GeminiResearchAiProcessor` is the first implementation. It's selected through config, and the rest of the app depends only on the interface.
 
 ```yaml
-research:
+researchmodule:
   ai:
     provider: gemini
     model: ${RESEARCH_AI_MODEL:<current Gemini Flash model>}
@@ -246,7 +246,7 @@ ID · Date · Source · Title · Category · Tags · Companies · Tickers · Sum
 ### 7.3 Access
 
 ```yaml
-research:
+researchmodule:
   export:
     google-sheets:
       spreadsheet-id: ${RESEARCH_SPREADSHEET_ID:}
@@ -263,7 +263,7 @@ research:
 
 ## 8. Phase 5 – Hardening
 Most reliability work is already in Phases 1–4. What's left:
-- configurable retry limits, backoff and timeouts (a new `ResearchProperties` for `research.*`; `TelegramProperties` stays Telegram-only)
+- configurable retry limits, backoff and timeouts (a new `ResearchProperties` for `researchmodule.*`; `TelegramProperties` stays Telegram-only)
 - a processing timeout for a single Playwright fetch
 - a "stuck item" check, e.g. a weekly e-mail through `MailgunEmailService` listing `FAILED` items
 - an optional health indicator for Telegram polling (time of the last successful `getUpdates`)

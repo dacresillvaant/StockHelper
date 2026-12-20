@@ -1,9 +1,9 @@
 package com.mateusz.stockassistant.stockmodule.service.alphavantage;
 
 import com.mateusz.stockassistant.common.config.WebClientLoggingUtil;
+import com.mateusz.stockassistant.stockmodule.config.StockModuleProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -12,12 +12,14 @@ import org.springframework.web.reactive.function.client.WebClient;
 public class AlphaVantageService {
 
     private final WebClient webClient;
-
-    @Value("${alphavantage.api-key}")
-    private String apiKey;
+    private final String apiKey;
 
     @Autowired
-    public AlphaVantageService(@Value("${alphavantage.url}") String baseUrl) {
+    public AlphaVantageService(StockModuleProperties stockModuleProperties) {
+        this.apiKey = stockModuleProperties.getAlphaVantageApiKey();
+        String baseUrl = stockModuleProperties.getAlphaVantageUrl();
+        // TODO: the API key is sent as the "apikey" query parameter, so logRequest()/logResponse() write it to the log.
+        //  Mask it: use WebClientLoggingUtil.logSensitiveRequest(Level.INFO, apiKey) and logSensitiveResponse(Level.INFO, true, apiKey)
         this.webClient = WebClient.builder()
                 .baseUrl(baseUrl)
                 .filters(exchangeFilterFunctions -> {

@@ -1,13 +1,13 @@
 package com.mateusz.stockassistant.stockmodule.service.nbp;
 
 import com.mateusz.stockassistant.common.config.WebClientLoggingUtil;
+import com.mateusz.stockassistant.stockmodule.config.StockModuleProperties;
 import com.mateusz.stockassistant.stockmodule.controller.nbp.dto.NbpCurrencyRateDto;
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslContextBuilder;
 import io.netty.handler.ssl.util.InsecureTrustManagerFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -22,7 +22,8 @@ public class NbpService {
     private final WebClient webClient;
 
     @Autowired
-    public NbpService(@Value("${nbp.url}") String baseUrl) throws SSLException {
+    public NbpService(StockModuleProperties stockModuleProperties) throws SSLException {
+        String baseUrl = stockModuleProperties.getNbpUrl();
         SslContext sslContext = SslContextBuilder.forClient()
                 .trustManager(InsecureTrustManagerFactory.INSTANCE)
                 .build();

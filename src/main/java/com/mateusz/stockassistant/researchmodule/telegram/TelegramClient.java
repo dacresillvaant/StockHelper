@@ -28,7 +28,7 @@ import java.util.Map;
  * every error this client throws is a {@link TelegramApiException} with the token masked.
  */
 @Component
-@ConditionalOnProperty(prefix = "research", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "researchmodule", name = "enabled", havingValue = "true")
 public class TelegramClient {
 
     static final int LONG_POLL_TIMEOUT_SECONDS = 50;

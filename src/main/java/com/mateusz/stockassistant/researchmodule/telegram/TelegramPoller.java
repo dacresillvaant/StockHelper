@@ -23,7 +23,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-@ConditionalOnProperty(prefix = "research", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "researchmodule", name = "enabled", havingValue = "true")
 public class TelegramPoller implements DisposableBean {
 
     private static final Duration MIN_BACKOFF = Duration.ofSeconds(5);

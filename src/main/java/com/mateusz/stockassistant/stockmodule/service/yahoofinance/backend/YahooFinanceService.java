@@ -1,11 +1,11 @@
 package com.mateusz.stockassistant.stockmodule.service.yahoofinance.backend;
 
 import com.mateusz.stockassistant.common.config.WebClientLoggingUtil;
+import com.mateusz.stockassistant.stockmodule.config.StockModuleProperties;
 import com.mateusz.stockassistant.stockmodule.controller.yahoofinance.dto.YahooDetailedChartResponseDto;
 import com.mateusz.stockassistant.stockmodule.controller.yahoofinance.dto.YahooTruncatedChartResponseDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -17,7 +17,8 @@ public class YahooFinanceService {
     private final WebClient webClient;
 
     @Autowired
-    public YahooFinanceService(@Value("${yahoofinance.url}") String baseUrl) {
+    public YahooFinanceService(StockModuleProperties stockModuleProperties) {
+        String baseUrl = stockModuleProperties.getYahooFinanceUrl();
         this.webClient = WebClient.builder()
                 .baseUrl(baseUrl)
                 .filters(exchangeFilterFunctions -> {
