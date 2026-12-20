@@ -60,7 +60,7 @@ public class TelegramPoller implements DisposableBean {
         }
         String token = telegramProperties.getBotToken();
         if (token == null || token.isBlank() || telegramProperties.getAllowedUserId() <= 0) {
-            log.error("Research inbox is enabled, but TELEGRAM_BOT_TOKEN or TELEGRAM_ALLOWED_USER_ID is missing. Telegram polling not started.");
+            log.error("Research module is enabled, but researchmodule.telegram.bot-token or researchmodule.telegram.allowed-user-id is not set. Telegram polling not started.");
             return;
         }
         running = true;

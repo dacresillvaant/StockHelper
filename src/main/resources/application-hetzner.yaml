@@ -16,3 +16,8 @@ stockmodule:
     owned-stock-alert: "0 15 8 ? * WED,SAT"
     trend-checker: "-"
     analyst-insights: "-"
+
+researchmodule:
+  enabled: true
+  telegram:
+    bot-token: ${HETZNER_TELEGRAM_BOT_TOKEN:}
